@@ -1,7 +1,10 @@
 # Project & Task Management API
 
 A REST API built with C# and ASP.NET Core for managing users, projects,
-tasks, and task comments.
+tasks and user assignments. Tasks support priorities, due dates and defined
+status transitions between Todo, InProgress and Completed. Unit tests cover
+service logic, including status transition rules and assignment validation.
+HTTP integration tests exercise API behavior with mocked persistence.
 
 ## Technology Stack
 
