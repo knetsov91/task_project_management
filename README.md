@@ -1,7 +1,10 @@
 # Project & Task Management API
 
 A REST API built with C# and ASP.NET Core for managing users, projects,
-tasks, and task comments.
+tasks and user assignments. Tasks support priorities, due dates and defined
+status transitions between Todo, InProgress and Completed. Unit tests cover
+service logic, including status transition rules and assignment validation.
+HTTP integration tests exercise API behavior with mocked persistence.
 
 ## Technology Stack
 
@@ -12,6 +15,38 @@ tasks, and task comments.
 - xUnit and Moq
 - Docker Compose
 - OpenAPI
+
+## Implemented Features
+
+### Users
+
+- Create, list, retrieve and update users through the REST API.
+- Enforce unique user emails, ignoring case and surrounding whitespace.
+- Validate user names and email addresses and return Problem Details errors.
+- Restrict deletion of users who own projects and clear task assignments
+  when an assigned user is deleted.
+
+### Projects
+
+- Create, list, retrieve, update and delete projects through the REST API.
+- Require an existing project owner and list projects owned by a user.
+- Validate project requests and return Problem Details errors.
+- Cascade project deletion to its tasks.
+
+### Tasks
+
+- Create tasks in existing projects, retrieve tasks by ID and list tasks
+  within a project through the REST API.
+- Support priorities, optional due dates and optional assignment to existing users.
+- Set new tasks to Todo and convert supplied due dates to UTC.
+- Implement full task updates, listing by assignee and user assignment or
+  unassignment in Core services.
+- Enforce allowed status transitions in Core services: Todo to InProgress,
+  InProgress to Todo or Completed and Completed to InProgress.
+- Map tasks to a required project and an optional assignee using database
+  constraints and migrations.
+- Validate task creation requests, return 201 with a retrievable Location
+  header and report missing projects, assignees or tasks with Problem Details.
 
 ## Planned Features
 
