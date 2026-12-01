@@ -60,6 +60,19 @@ jobs:
           tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_C0595C26FF744616943D1D86FAB6F51F }}
           subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_FBD87EAA0827442FB17604C9D3A529EF }}
 
+      - name: Configure API CORS
+        env:
+          SPA_ORIGIN: ${{ vars.SPA_ORIGIN }}
+          AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          AZURE_WEBAPP_NAME: ${{ vars.AZURE_WEBAPP_NAME }}
+        run: |
+          : "${SPA_ORIGIN:?Set the SPA_ORIGIN configuration variable}"
+          az webapp config appsettings set \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_WEBAPP_NAME" \
+            --settings "Cors__AllowedOrigins__0=$SPA_ORIGIN" \
+            --output none
+
       - name: Deploy to Azure Web App
         id: deploy-to-webapp
         uses: azure/webapps-deploy@v3
