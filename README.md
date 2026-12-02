@@ -75,6 +75,21 @@ Creation returns 201 with a response DTO and a Location header. Invalid
 requests return 400. Missing projects, assignees or tasks return 404.
 Errors use Problem Details.
 
+## CORS
+
+The ASP.NET Core backend API allows browser requests from the SPA origins
+configured in `Cors:AllowedOrigins`.
+
+- **Development** uses the local SPA origin configured in
+  `appsettings.Development.json`.
+- **Production** uses the GitHub Actions repository variable `SPA_ORIGIN`.
+  Set it to `<production-spa-origin>` without a trailing slash. The Azure
+  deployment workflow writes it to `Cors__AllowedOrigins__0` and stops if
+  `SPA_ORIGIN` is empty.
+
+When Azure API Management handles CORS preflight requests, its CORS policy
+must allow the same production SPA origin.
+
 ## HTTP Integration Tests
 
 Run the HTTP integration tests:
