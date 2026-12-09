@@ -30,6 +30,17 @@ builder.Services.AddSingleton(TimeProvider.System);
 
 var app = builder.Build();
 
+app.UseExceptionHandler(errorApp => errorApp.Run(context =>
+    Results.Json(
+        new
+        {
+            title = "Internal Server Error",
+            detail = "An unexpected error occurred while processing the request.",
+            status = StatusCodes.Status500InternalServerError
+        },
+        contentType: "application/problem+json",
+        statusCode: StatusCodes.Status500InternalServerError).ExecuteAsync(context)));
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
