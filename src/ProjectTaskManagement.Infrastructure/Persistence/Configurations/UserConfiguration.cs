@@ -28,6 +28,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .UseCollation("Latin1_General_100_BIN2")
             .IsRequired();
 
+        builder.Property(user => user.PasswordHash)
+            .HasMaxLength(512);
+
         builder.Property(user => user.CreatedAt)
             .HasColumnType("datetimeoffset")
             .IsRequired();
