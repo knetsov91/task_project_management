@@ -1,4 +1,7 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using ProjectTaskManagement.Api.Security;
+using ProjectTaskManagement.Core.Entities;
 using ProjectTaskManagement.Core.Interfaces;
 using ProjectTaskManagement.Core.Services;
 using ProjectTaskManagement.Infrastructure.Persistence;
@@ -22,6 +25,8 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<UserService>();
+builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddScoped<IUserPasswordHasher, UserPasswordHasher>();
 builder.Services.AddScoped<IProjectRepository, ProjectRepository>();
 builder.Services.AddScoped<ProjectService>();
 builder.Services.AddScoped<ITaskRepository, TaskRepository>();
