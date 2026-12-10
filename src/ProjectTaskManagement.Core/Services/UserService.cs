@@ -4,7 +4,7 @@ using ProjectTaskManagement.Core.Interfaces;
 
 namespace ProjectTaskManagement.Core.Services;
 
-public class UserService(IUserRepository users, TimeProvider timeProvider)
+public class UserService(IUserRepository users, TimeProvider timeProvider, IUserPasswordHasher passwordHasher)
 {
     public Task<IReadOnlyList<User>> GetAllAsync(CancellationToken cancellationToken = default)
     {
@@ -66,8 +66,21 @@ public class UserService(IUserRepository users, TimeProvider timeProvider)
         return user;
     }
 
-    public async Task<User> CreateAsync(
+    public Task<User> CreateAsync(
         string name, string email, CancellationToken cancellationToken = default)
+    {
+        return CreateUserAsync(name, email, null, cancellationToken);
+    }
+
+    public Task<User> RegisterAsync(
+        string name, string email, string password, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(password);
+        return CreateUserAsync(name, email, password, cancellationToken);
+    }
+
+    private async Task<User> CreateUserAsync(
+        string name, string email, string? password, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentException.ThrowIfNullOrWhiteSpace(email);
@@ -88,6 +101,11 @@ public class UserService(IUserRepository users, TimeProvider timeProvider)
             NormalizedEmail = normalizedEmail,
             CreatedAt = timeProvider.GetUtcNow()
         };
+
+        if (password is not null)
+        {
+            user.PasswordHash = passwordHasher.Hash(user, password);
+        }
 
         await users.AddAsync(user, cancellationToken);
 
