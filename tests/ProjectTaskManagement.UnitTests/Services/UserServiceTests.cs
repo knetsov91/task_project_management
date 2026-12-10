@@ -12,6 +12,7 @@ public class UserServiceTests
         new(2026, 11, 3, 10, 0, 0, TimeSpan.Zero);
 
     private readonly Mock<IUserRepository> _users = new(MockBehavior.Strict);
+    private readonly Mock<IUserPasswordHasher> _passwordHasher = new(MockBehavior.Strict);
     private readonly Mock<TimeProvider> _timeProvider = new(MockBehavior.Strict);
 
     [Fact]
@@ -32,7 +33,7 @@ public class UserServiceTests
         _users.Setup(users => users.EmailExistsAsync("ALICE.SMITH@EXAMPLE.COM", token))
             .ReturnsAsync(false);
         _users.Setup(users => users.UpdateAsync(user, token)).Returns(Task.CompletedTask);
-        var service = new UserService(_users.Object, _timeProvider.Object);
+        var service = new UserService(_users.Object, _timeProvider.Object, _passwordHasher.Object);
 
         var result = await service.UpdateAsync(
             userId, " Alice Smith ", " alice.smith@example.com ", token);
@@ -72,7 +73,7 @@ public class UserServiceTests
             }
         ];
         _users.Setup(users => users.GetAllAsync(token)).ReturnsAsync(expected);
-        var service = new UserService(_users.Object, _timeProvider.Object);
+        var service = new UserService(_users.Object, _timeProvider.Object, _passwordHasher.Object);
 
         var result = await service.GetAllAsync(token);
 
@@ -92,7 +93,7 @@ public class UserServiceTests
         _users.Setup(users => users.AddAsync(It.IsAny<User>(), token))
             .Returns(Task.CompletedTask);
         _timeProvider.Setup(time => time.GetUtcNow()).Returns(Now);
-        var service = new UserService(_users.Object, _timeProvider.Object);
+        var service = new UserService(_users.Object, _timeProvider.Object, _passwordHasher.Object);
 
         var user = await service.CreateAsync("  Alice Smith  ", " Alice@Example.com ", token);
 
@@ -115,7 +116,7 @@ public class UserServiceTests
     {
         _users.Setup(users => users.EmailExistsAsync("ALICE@EXAMPLE.COM", default))
             .ReturnsAsync(true);
-        var service = new UserService(_users.Object, _timeProvider.Object);
+        var service = new UserService(_users.Object, _timeProvider.Object, _passwordHasher.Object);
 
         await Assert.ThrowsAsync<DuplicateEmailException>(
             () => service.CreateAsync("Alice", email));
