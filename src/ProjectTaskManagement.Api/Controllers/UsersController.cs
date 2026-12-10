@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using ProjectTaskManagement.Api.DTOs.Users;
+using ProjectTaskManagement.Core.Entities;
 using ProjectTaskManagement.Core.Exceptions;
 using ProjectTaskManagement.Core.Services;
 
@@ -54,13 +55,28 @@ public class UsersController(UserService userService) : ControllerBase
     [ProducesResponseType<UserResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<UserResponse>> CreateAsync(
+    public Task<ActionResult<UserResponse>> CreateAsync(
         CreateUserRequest request, CancellationToken cancellationToken)
+    {
+        return RespondToCreationAsync(userService.CreateAsync(request.Name, request.Email, cancellationToken));
+    }
+
+    [HttpPost("~/api/v1/auth/register")]
+    [ProducesResponseType<UserResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public Task<ActionResult<UserResponse>> RegisterAsync(
+        RegisterUserRequest request, CancellationToken cancellationToken)
+    {
+        return RespondToCreationAsync(
+            userService.RegisterAsync(request.Name, request.Email, request.Password, cancellationToken));
+    }
+
+    private async Task<ActionResult<UserResponse>> RespondToCreationAsync(Task<User> creation)
     {
         try
         {
-            var user = await userService.CreateAsync(
-                request.Name, request.Email, cancellationToken);
+            var user = await creation;
 
             var response = new UserResponse
             {
