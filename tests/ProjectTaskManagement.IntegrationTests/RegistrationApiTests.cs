@@ -18,7 +18,7 @@ public class RegistrationApiTests
     {
         const string password = "test password for registration";
         var users = new Mock<IUserRepository>(MockBehavior.Strict);
-        users.Setup(repository => repository.EmailExistsAsync("ALICE@EXAMPLE.COM", It.IsAny<CancellationToken>()))
+        users.Setup(repository => repository.EmailExistsAsync("Alice@example.com", null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
         User? saved = null;
         users.Setup(repository => repository.AddAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()))
@@ -45,7 +45,7 @@ public class RegistrationApiTests
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.NotNull(saved);
-        Assert.Equal("ALICE@EXAMPLE.COM", saved.NormalizedEmail);
+        Assert.Equal("Alice@example.com", saved.Email);
         Assert.NotNull(saved.PasswordHash);
         Assert.Equal(PasswordVerificationResult.Success,
             new PasswordHasher<User>().VerifyHashedPassword(saved, saved.PasswordHash, password));

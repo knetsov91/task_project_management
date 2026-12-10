@@ -33,7 +33,6 @@ public class TasksApiTests
                 .ReturnsAsync(new User
                 {
                     Id = userId, Name = "Alice", Email = "alice@example.com",
-                    NormalizedEmail = "ALICE@EXAMPLE.COM"
                 });
         }
 

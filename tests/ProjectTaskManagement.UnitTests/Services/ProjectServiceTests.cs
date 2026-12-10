@@ -28,7 +28,6 @@ public class ProjectServiceTests
             Id = Guid.NewGuid(),
             Name = "Alice",
             Email = "alice@example.com",
-            NormalizedEmail = "ALICE@EXAMPLE.COM"
         };
         var projects = new Mock<IProjectRepository>(MockBehavior.Strict);
         var users = new Mock<IUserRepository>(MockBehavior.Strict);
@@ -124,7 +123,6 @@ public class ProjectServiceTests
             Id = ownerId,
             Name = "Alice",
             Email = "alice@example.com",
-            NormalizedEmail = "ALICE@EXAMPLE.COM"
         };
         var projects = new Mock<IProjectRepository>(MockBehavior.Strict);
         var users = new Mock<IUserRepository>(MockBehavior.Strict);
