@@ -16,6 +16,16 @@ public class UserService(IUserRepository users, TimeProvider timeProvider, IUser
         return users.GetByIdAsync(id, cancellationToken);
     }
 
+    public async Task<User?> AuthenticateAsync(
+        string email, string password, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(email);
+        ArgumentException.ThrowIfNullOrWhiteSpace(password);
+
+        var user = await users.GetByEmailAsync(email.Trim(), cancellationToken);
+        return passwordHasher.Verify(user, password) ? user : null;
+    }
+
     public async Task<User?> UpdateAsync(
         Guid id, string? name, string? email, CancellationToken cancellationToken = default)
     {
