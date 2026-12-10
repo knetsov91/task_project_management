@@ -49,16 +49,14 @@ public class UserService(IUserRepository users, TimeProvider timeProvider, IUser
         if (email is not null)
         {
             var trimmedEmail = email.Trim();
-            var normalizedEmail = trimmedEmail.ToUpperInvariant();
 
-            if (normalizedEmail != user.NormalizedEmail
-                && await users.EmailExistsAsync(normalizedEmail, cancellationToken))
+            if (trimmedEmail != user.Email
+                && await users.EmailExistsAsync(trimmedEmail, id, cancellationToken))
             {
                 throw new DuplicateEmailException();
             }
 
             user.Email = trimmedEmail;
-            user.NormalizedEmail = normalizedEmail;
         }
 
         await users.UpdateAsync(user, cancellationToken);
@@ -86,9 +84,8 @@ public class UserService(IUserRepository users, TimeProvider timeProvider, IUser
         ArgumentException.ThrowIfNullOrWhiteSpace(email);
 
         var trimmedEmail = email.Trim();
-        var normalizedEmail = trimmedEmail.ToUpperInvariant();
 
-        if (await users.EmailExistsAsync(normalizedEmail, cancellationToken))
+        if (await users.EmailExistsAsync(trimmedEmail, null, cancellationToken))
         {
             throw new DuplicateEmailException();
         }
@@ -98,7 +95,6 @@ public class UserService(IUserRepository users, TimeProvider timeProvider, IUser
             Id = Guid.NewGuid(),
             Name = name.Trim(),
             Email = trimmedEmail,
-            NormalizedEmail = normalizedEmail,
             CreatedAt = timeProvider.GetUtcNow()
         };
 

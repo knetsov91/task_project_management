@@ -6,7 +6,7 @@ namespace ProjectTaskManagement.Infrastructure.Persistence.Configurations;
 
 public class UserConfiguration : IEntityTypeConfiguration<User>
 {
-    public const string NormalizedEmailIndexName = "IX_Users_NormalizedEmail";
+    public const string EmailIndexName = "IX_Users_Email";
 
     public void Configure(EntityTypeBuilder<User> builder)
     {
@@ -21,11 +21,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.Property(user => user.Email)
             .HasMaxLength(User.MaxEmailLength)
-            .IsRequired();
-
-        builder.Property(user => user.NormalizedEmail)
-            .HasMaxLength(User.MaxEmailLength)
-            .UseCollation("Latin1_General_100_BIN2")
+            .UseCollation("Latin1_General_100_CI_AS")
             .IsRequired();
 
         builder.Property(user => user.PasswordHash)
@@ -35,8 +31,8 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .HasColumnType("datetimeoffset")
             .IsRequired();
 
-        builder.HasIndex(user => user.NormalizedEmail)
-            .HasDatabaseName(NormalizedEmailIndexName)
+        builder.HasIndex(user => user.Email)
+            .HasDatabaseName(EmailIndexName)
             .IsUnique();
     }
 }

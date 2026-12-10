@@ -24,10 +24,10 @@ public class UserRepository(AppDbContext dbContext) : IUserRepository
     }
 
     public Task<bool> EmailExistsAsync(
-        string normalizedEmail, CancellationToken cancellationToken = default)
+        string email, Guid? excludedUserId, CancellationToken cancellationToken = default)
     {
         return dbContext.Users.AnyAsync(
-            user => user.NormalizedEmail == normalizedEmail, cancellationToken);
+            user => user.Email == email && user.Id != excludedUserId, cancellationToken);
     }
 
     public async Task AddAsync(User user, CancellationToken cancellationToken = default)
@@ -43,7 +43,7 @@ public class UserRepository(AppDbContext dbContext) : IUserRepository
             && sqlException.Errors.Cast<SqlError>().Any(error =>
                 error.Number is 2601 or 2627
                 && error.Message.Contains(
-                    UserConfiguration.NormalizedEmailIndexName, StringComparison.Ordinal)))
+                    UserConfiguration.EmailIndexName, StringComparison.Ordinal)))
         {
             throw new DuplicateEmailException();
         }
@@ -62,7 +62,7 @@ public class UserRepository(AppDbContext dbContext) : IUserRepository
             && sqlException.Errors.Cast<SqlError>().Any(error =>
                 error.Number is 2601 or 2627
                 && error.Message.Contains(
-                    UserConfiguration.NormalizedEmailIndexName, StringComparison.Ordinal)))
+                    UserConfiguration.EmailIndexName, StringComparison.Ordinal)))
         {
             throw new DuplicateEmailException();
         }
