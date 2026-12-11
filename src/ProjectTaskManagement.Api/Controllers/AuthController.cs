@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProjectTaskManagement.Api.DTOs.Users;
 using ProjectTaskManagement.Api.Security;
@@ -10,6 +11,7 @@ namespace ProjectTaskManagement.Api.Controllers;
 public class AuthController(UserService userService, JwtTokenIssuer tokenIssuer) : ControllerBase
 {
     [HttpPost("login")]
+    [AllowAnonymous]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
