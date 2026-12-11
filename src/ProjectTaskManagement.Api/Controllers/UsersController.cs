@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProjectTaskManagement.Api.DTOs.Users;
 using ProjectTaskManagement.Core.Entities;
@@ -62,6 +63,7 @@ public class UsersController(UserService userService) : ControllerBase
     }
 
     [HttpPost("~/api/v1/auth/register")]
+    [AllowAnonymous]
     [ProducesResponseType<UserResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
