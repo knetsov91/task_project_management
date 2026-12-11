@@ -38,7 +38,9 @@ public class ProjectRepository(AppDbContext dbContext) : IProjectRepository
 
     public async Task UpdateAsync(Project project, CancellationToken cancellationToken = default)
     {
-        dbContext.Projects.Update(project);
+        var entry = dbContext.Projects.Attach(project);
+        entry.Property(value => value.Name).IsModified = true;
+        entry.Property(value => value.Description).IsModified = true;
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
