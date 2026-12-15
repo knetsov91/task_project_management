@@ -22,7 +22,11 @@ public class JwtTokenIssuer(JwtSettings settings, TimeProvider timeProvider)
             IssuedAt = now,
             NotBefore = now,
             Expires = now.AddSeconds(LifetimeSeconds),
-            Claims = new Dictionary<string, object> { [JwtRegisteredClaimNames.Sub] = user.Id.ToString() },
+            Claims = new Dictionary<string, object>
+            {
+                [JwtRegisteredClaimNames.Sub] = user.Id.ToString(),
+                [JwtSettings.RoleClaimType] = user.Role.ToString()
+            },
             SigningCredentials = _signingCredentials.Value
         });
 
