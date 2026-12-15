@@ -22,6 +22,7 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
         options.IncludeErrorDetails = false;
         options.TokenValidationParameters = new TokenValidationParameters
         {
+            RoleClaimType = JwtSettings.RoleClaimType,
             ValidIssuer = jwt.Issuer,
             ValidAudience = jwt.Audience,
             IgnoreTrailingSlashWhenValidatingAudience = false,
