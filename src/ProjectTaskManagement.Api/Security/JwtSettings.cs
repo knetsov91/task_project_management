@@ -4,6 +4,7 @@ namespace ProjectTaskManagement.Api.Security;
 
 public class JwtSettings(IConfiguration configuration)
 {
+    public const string RoleClaimType = "role";
     public const string Algorithm = SecurityAlgorithms.HmacSha256;
 
     private readonly Lazy<SymmetricSecurityKey> _signingKey =
