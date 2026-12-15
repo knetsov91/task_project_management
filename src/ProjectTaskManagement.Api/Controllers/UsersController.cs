@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProjectTaskManagement.Api.DTOs.Users;
 using ProjectTaskManagement.Core.Entities;
+using ProjectTaskManagement.Core.Enums;
 using ProjectTaskManagement.Core.Exceptions;
 using ProjectTaskManagement.Core.Services;
 
@@ -12,6 +13,8 @@ namespace ProjectTaskManagement.Api.Controllers;
 public class UsersController(UserService userService) : ControllerBase
 {
     [HttpGet]
+    [Authorize(Roles = nameof(UserRole.Admin))]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<IReadOnlyList<UserResponse>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<UserResponse>>> GetAllAsync(
         CancellationToken cancellationToken)
