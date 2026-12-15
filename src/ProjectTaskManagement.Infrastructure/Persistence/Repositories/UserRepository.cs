@@ -57,7 +57,9 @@ public class UserRepository(AppDbContext dbContext) : IUserRepository
 
     public async Task UpdateAsync(User user, CancellationToken cancellationToken = default)
     {
-        dbContext.Users.Update(user);
+        var entry = dbContext.Users.Attach(user);
+        entry.Property(value => value.Name).IsModified = true;
+        entry.Property(value => value.Email).IsModified = true;
 
         try
         {
