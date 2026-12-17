@@ -1,5 +1,7 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
@@ -8,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
 using ProjectTaskManagement.Api.DTOs.Tasks;
+using ProjectTaskManagement.Api.Security;
 using ProjectTaskManagement.Core.Entities;
 using ProjectTaskManagement.Core.Enums;
 using ProjectTaskManagement.Core.Interfaces;
@@ -22,7 +25,7 @@ public class TasksApiTests
     public async Task CreateTask_ReturnsCreatedResponseAndRetrievableLocation(bool assignUser)
     {
         using var factory = new TaskApiFactory();
-        using var client = factory.CreateClient();
+        using var client = factory.CreateAuthenticatedClient();
         var projectId = Guid.NewGuid();
         Guid? assigneeId = assignUser ? Guid.NewGuid() : null;
         factory.Projects.Setup(repository => repository.GetByIdAsync(projectId, It.IsAny<CancellationToken>()))
@@ -87,7 +90,7 @@ public class TasksApiTests
     public async Task CreateTask_WithInvalidInput_ReturnsValidationProblemBeforePersistence(string json)
     {
         using var factory = new TaskApiFactory();
-        using var client = factory.CreateClient();
+        using var client = factory.CreateAuthenticatedClient();
         using var content = new StringContent(json, Encoding.UTF8, "application/json");
 
         using var response = await client.PostAsync($"/api/v1/projects/{Guid.NewGuid()}/tasks", content);
@@ -105,7 +108,7 @@ public class TasksApiTests
     public async Task CreateTask_WithOverlongText_ReturnsBadRequest(bool overlongTitle)
     {
         using var factory = new TaskApiFactory();
-        using var client = factory.CreateClient();
+        using var client = factory.CreateAuthenticatedClient();
         using var response = await client.PostAsJsonAsync($"/api/v1/projects/{Guid.NewGuid()}/tasks",
             new CreateTaskRequest
             {
@@ -122,7 +125,7 @@ public class TasksApiTests
     public async Task CreateTask_WithEmptyProjectId_ReturnsBadRequest()
     {
         using var factory = new TaskApiFactory();
-        using var client = factory.CreateClient();
+        using var client = factory.CreateAuthenticatedClient();
         using var response = await client.PostAsJsonAsync($"/api/v1/projects/{Guid.Empty}/tasks",
             new CreateTaskRequest { Title = "Task" });
 
@@ -137,7 +140,7 @@ public class TasksApiTests
     public async Task CreateTask_WithMissingProjectOrAssignee_ReturnsNotFoundWithoutSaving(bool missingAssignee)
     {
         using var factory = new TaskApiFactory();
-        using var client = factory.CreateClient();
+        using var client = factory.CreateAuthenticatedClient();
         var projectId = Guid.NewGuid();
         var assigneeId = Guid.NewGuid();
         factory.Projects.Setup(repository => repository.GetByIdAsync(projectId, It.IsAny<CancellationToken>()))
@@ -166,7 +169,7 @@ public class TasksApiTests
     public async Task GetTask_WhenMissing_ReturnsNotFoundProblem()
     {
         using var factory = new TaskApiFactory();
-        using var client = factory.CreateClient();
+        using var client = factory.CreateAuthenticatedClient();
         var id = Guid.NewGuid();
         factory.Tasks.Setup(repository => repository.GetByIdAsync(id, It.IsAny<CancellationToken>()))
             .ReturnsAsync((TaskItem?)null);
@@ -195,10 +198,20 @@ public class TasksApiTests
         public Mock<IProjectRepository> Projects { get; } = new(MockBehavior.Strict);
         public Mock<IUserRepository> Users { get; } = new(MockBehavior.Strict);
 
+        public HttpClient CreateAuthenticatedClient()
+        {
+            var client = CreateClient();
+            var issuer = new JwtTokenIssuer(Services.GetRequiredService<JwtSettings>(), TimeProvider.System);
+            var login = issuer.Issue(new User { Id = Guid.NewGuid(), Name = "Test user", Email = "test@example.com" });
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(login.TokenType, login.AccessToken);
+            return client;
+        }
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseSetting("ConnectionStrings:DefaultConnection",
                 "Server=localhost;Database=Unused;Integrated Security=true;TrustServerCertificate=true");
+            builder.UseSetting("Jwt:SigningKey", Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<ITaskRepository>();
