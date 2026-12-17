@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.IdentityModel.JsonWebTokens;
 using ProjectTaskManagement.Api.DTOs.Projects;
 using ProjectTaskManagement.Core.Exceptions;
 using ProjectTaskManagement.Core.Services;
@@ -97,14 +98,22 @@ public class ProjectsController(ProjectService projectService) : ControllerBase
     [HttpPut("{id:guid}")]
     [ProducesResponseType<ProjectResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ProjectResponse>> UpdateAsync(
         Guid id, UpdateProjectRequest request, CancellationToken cancellationToken)
     {
+        var subject = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+        if (!Guid.TryParse(subject, out var userId) || userId == Guid.Empty)
+        {
+            return Challenge();
+        }
+
         try
         {
             var project = await projectService.UpdateAsync(
-                id, request.Name, request.Description, request.OwnerId, cancellationToken);
+                id, userId, request.Name, request.Description, cancellationToken);
 
             if (project is null)
             {
@@ -123,11 +132,11 @@ public class ProjectsController(ProjectService projectService) : ControllerBase
                 CreatedAt = project.CreatedAt
             });
         }
-        catch (UserNotFoundException exception)
+        catch (ProjectEditForbiddenException exception)
         {
             return Problem(
-                statusCode: StatusCodes.Status404NotFound,
-                title: "Project owner not found",
+                statusCode: StatusCodes.Status403Forbidden,
+                title: "Project edit forbidden",
                 detail: exception.Message);
         }
     }

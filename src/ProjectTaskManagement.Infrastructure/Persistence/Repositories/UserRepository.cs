@@ -24,10 +24,16 @@ public class UserRepository(AppDbContext dbContext) : IUserRepository
     }
 
     public Task<bool> EmailExistsAsync(
-        string normalizedEmail, CancellationToken cancellationToken = default)
+        string email, Guid? excludedUserId, CancellationToken cancellationToken = default)
     {
         return dbContext.Users.AnyAsync(
-            user => user.NormalizedEmail == normalizedEmail, cancellationToken);
+            user => user.Email == email && user.Id != excludedUserId, cancellationToken);
+    }
+
+    public Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken = default)
+    {
+        return dbContext.Users.AsNoTracking()
+            .SingleOrDefaultAsync(user => user.Email == email, cancellationToken);
     }
 
     public async Task AddAsync(User user, CancellationToken cancellationToken = default)
@@ -43,7 +49,7 @@ public class UserRepository(AppDbContext dbContext) : IUserRepository
             && sqlException.Errors.Cast<SqlError>().Any(error =>
                 error.Number is 2601 or 2627
                 && error.Message.Contains(
-                    UserConfiguration.NormalizedEmailIndexName, StringComparison.Ordinal)))
+                    UserConfiguration.EmailIndexName, StringComparison.Ordinal)))
         {
             throw new DuplicateEmailException();
         }
@@ -51,7 +57,9 @@ public class UserRepository(AppDbContext dbContext) : IUserRepository
 
     public async Task UpdateAsync(User user, CancellationToken cancellationToken = default)
     {
-        dbContext.Users.Update(user);
+        var entry = dbContext.Users.Attach(user);
+        entry.Property(value => value.Name).IsModified = true;
+        entry.Property(value => value.Email).IsModified = true;
 
         try
         {
@@ -62,7 +70,7 @@ public class UserRepository(AppDbContext dbContext) : IUserRepository
             && sqlException.Errors.Cast<SqlError>().Any(error =>
                 error.Number is 2601 or 2627
                 && error.Message.Contains(
-                    UserConfiguration.NormalizedEmailIndexName, StringComparison.Ordinal)))
+                    UserConfiguration.EmailIndexName, StringComparison.Ordinal)))
         {
             throw new DuplicateEmailException();
         }

@@ -4,7 +4,7 @@ using ProjectTaskManagement.Core.Interfaces;
 
 namespace ProjectTaskManagement.Core.Services;
 
-public class UserService(IUserRepository users, TimeProvider timeProvider)
+public class UserService(IUserRepository users, TimeProvider timeProvider, IUserPasswordHasher passwordHasher)
 {
     public Task<IReadOnlyList<User>> GetAllAsync(CancellationToken cancellationToken = default)
     {
@@ -14,6 +14,16 @@ public class UserService(IUserRepository users, TimeProvider timeProvider)
     public Task<User?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return users.GetByIdAsync(id, cancellationToken);
+    }
+
+    public async Task<User?> AuthenticateAsync(
+        string email, string password, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(email);
+        ArgumentException.ThrowIfNullOrWhiteSpace(password);
+
+        var user = await users.GetByEmailAsync(email.Trim(), cancellationToken);
+        return passwordHasher.Verify(user, password) ? user : null;
     }
 
     public async Task<User?> UpdateAsync(
@@ -49,16 +59,14 @@ public class UserService(IUserRepository users, TimeProvider timeProvider)
         if (email is not null)
         {
             var trimmedEmail = email.Trim();
-            var normalizedEmail = trimmedEmail.ToUpperInvariant();
 
-            if (normalizedEmail != user.NormalizedEmail
-                && await users.EmailExistsAsync(normalizedEmail, cancellationToken))
+            if (trimmedEmail != user.Email
+                && await users.EmailExistsAsync(trimmedEmail, id, cancellationToken))
             {
                 throw new DuplicateEmailException();
             }
 
             user.Email = trimmedEmail;
-            user.NormalizedEmail = normalizedEmail;
         }
 
         await users.UpdateAsync(user, cancellationToken);
@@ -66,16 +74,28 @@ public class UserService(IUserRepository users, TimeProvider timeProvider)
         return user;
     }
 
-    public async Task<User> CreateAsync(
+    public Task<User> CreateAsync(
         string name, string email, CancellationToken cancellationToken = default)
+    {
+        return CreateUserAsync(name, email, null, cancellationToken);
+    }
+
+    public Task<User> RegisterAsync(
+        string name, string email, string password, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(password);
+        return CreateUserAsync(name, email, password, cancellationToken);
+    }
+
+    private async Task<User> CreateUserAsync(
+        string name, string email, string? password, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentException.ThrowIfNullOrWhiteSpace(email);
 
         var trimmedEmail = email.Trim();
-        var normalizedEmail = trimmedEmail.ToUpperInvariant();
 
-        if (await users.EmailExistsAsync(normalizedEmail, cancellationToken))
+        if (await users.EmailExistsAsync(trimmedEmail, null, cancellationToken))
         {
             throw new DuplicateEmailException();
         }
@@ -85,9 +105,13 @@ public class UserService(IUserRepository users, TimeProvider timeProvider)
             Id = Guid.NewGuid(),
             Name = name.Trim(),
             Email = trimmedEmail,
-            NormalizedEmail = normalizedEmail,
             CreatedAt = timeProvider.GetUtcNow()
         };
+
+        if (password is not null)
+        {
+            user.PasswordHash = passwordHasher.Hash(user, password);
+        }
 
         await users.AddAsync(user, cancellationToken);
 
