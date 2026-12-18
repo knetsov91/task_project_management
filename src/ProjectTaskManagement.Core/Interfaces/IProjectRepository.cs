@@ -9,6 +9,9 @@ public interface IProjectRepository
     Task<IReadOnlyList<Project>> GetByOwnerIdAsync(
         Guid ownerId, CancellationToken cancellationToken = default);
 
+    Task<(IReadOnlyList<Project> Items, int TotalCount)> GetPageAsync(
+        Guid? ownerId, int page, int pageSize, CancellationToken cancellationToken);
+
     Task<Project?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
     Task AddAsync(Project project, CancellationToken cancellationToken = default);
