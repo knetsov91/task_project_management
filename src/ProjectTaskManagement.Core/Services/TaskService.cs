@@ -27,6 +27,17 @@ public class TaskService(
         return await tasks.GetByProjectIdAsync(projectId, cancellationToken);
     }
 
+    public async Task<(IReadOnlyList<TaskItem> Items, int? TotalCount)?> QueryByProjectIdAsync(
+        Guid projectId, TaskItemStatus? status, int? page, int pageSize, CancellationToken cancellationToken)
+    {
+        if (await projects.GetByIdAsync(projectId, cancellationToken) is null)
+        {
+            return null;
+        }
+
+        return await tasks.QueryByProjectIdAsync(projectId, status, page, pageSize, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<TaskItem>?> GetByAssigneeIdAsync(
         Guid assigneeId, CancellationToken cancellationToken = default)
     {
