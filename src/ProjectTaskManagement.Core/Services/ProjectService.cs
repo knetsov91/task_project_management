@@ -35,18 +35,29 @@ public class ProjectService(
         return await projects.GetByOwnerIdAsync(ownerId, cancellationToken);
     }
 
+    public async Task<(IReadOnlyList<Project> Items, int TotalCount)?> GetPageAsync(
+        Guid? ownerId, int page, int pageSize, CancellationToken cancellationToken)
+    {
+        if (ownerId.HasValue && await users.GetByIdAsync(ownerId.Value, cancellationToken) is null)
+        {
+            return null;
+        }
+
+        return await projects.GetPageAsync(ownerId, page, pageSize, cancellationToken);
+    }
+
     public async Task<Project?> UpdateAsync(
         Guid id,
+        Guid userId,
         string name,
         string? description,
-        Guid ownerId,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
-        if (ownerId == Guid.Empty)
+        if (userId == Guid.Empty)
         {
-            throw new ArgumentException("A project owner is required.", nameof(ownerId));
+            throw new ArgumentException("A signed-in user is required.", nameof(userId));
         }
 
         var project = await projects.GetByIdAsync(id, cancellationToken);
@@ -56,15 +67,13 @@ public class ProjectService(
             return null;
         }
 
-        if (await users.GetByIdAsync(ownerId, cancellationToken) is null)
+        if (project.OwnerId != userId)
         {
-            throw new UserNotFoundException(ownerId);
+            throw new ProjectEditForbiddenException();
         }
 
         project.Name = name.Trim();
         project.Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
-        project.OwnerId = ownerId;
-
         await projects.UpdateAsync(project, cancellationToken);
 
         return project;

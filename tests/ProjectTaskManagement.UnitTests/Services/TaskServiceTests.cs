@@ -171,7 +171,6 @@ public class TaskServiceTests
                 Id = parentId,
                 Name = "Alice",
                 Email = "alice@example.com",
-                NormalizedEmail = "ALICE@EXAMPLE.COM"
             });
             _tasks.Setup(repository => repository.GetByAssigneeIdAsync(parentId, token)).ReturnsAsync(expected);
         }
@@ -344,7 +343,6 @@ public class TaskServiceTests
                 Id = userId,
                 Name = "Alice",
                 Email = "alice@example.com",
-                NormalizedEmail = "ALICE@EXAMPLE.COM"
             });
         }
 
@@ -542,7 +540,6 @@ public class TaskServiceTests
                 Id = userId,
                 Name = "Alice",
                 Email = "alice@example.com",
-                NormalizedEmail = "ALICE@EXAMPLE.COM"
             });
         }
 
