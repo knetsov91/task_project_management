@@ -1,6 +1,8 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.JsonWebTokens;
 using ProjectTaskManagement.Api.DTOs.Projects;
+using ProjectTaskManagement.Core.Entities;
 using ProjectTaskManagement.Core.Exceptions;
 using ProjectTaskManagement.Core.Services;
 
@@ -11,28 +13,38 @@ namespace ProjectTaskManagement.Api.Controllers;
 public class ProjectsController(ProjectService projectService) : ControllerBase
 {
     [HttpGet]
-    [ProducesResponseType<IReadOnlyList<ProjectResponse>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<ProjectResponse>>> GetAllAsync(
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetAllAsync(
+        [FromQuery, Range(1, int.MaxValue)] int? page,
+        [FromQuery, Range(1, 100)] int? pageSize,
         CancellationToken cancellationToken)
     {
+        if (page.HasValue || pageSize.HasValue)
+        {
+            return await GetPageAsync(null, page ?? 1, pageSize ?? 20, cancellationToken);
+        }
+
         var projects = await projectService.GetAllAsync(cancellationToken);
 
-        return Ok(projects.Select(project => new ProjectResponse
-        {
-            Id = project.Id,
-            Name = project.Name,
-            Description = project.Description,
-            OwnerId = project.OwnerId,
-            CreatedAt = project.CreatedAt
-        }).ToArray());
+        return Ok(projects.Select(ToResponse).ToArray());
     }
 
     [HttpGet("~/api/v1/users/{userId:guid}/projects")]
-    [ProducesResponseType<IReadOnlyList<ProjectResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<IReadOnlyList<ProjectResponse>>> GetByOwnerIdAsync(
-        Guid userId, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetByOwnerIdAsync(
+        Guid userId,
+        [FromQuery, Range(1, int.MaxValue)] int? page,
+        [FromQuery, Range(1, 100)] int? pageSize,
+        CancellationToken cancellationToken)
     {
+        if (page.HasValue || pageSize.HasValue)
+        {
+            return await GetPageAsync(userId, page ?? 1, pageSize ?? 20, cancellationToken);
+        }
+
         var projects = await projectService.GetByOwnerIdAsync(userId, cancellationToken);
 
         if (projects is null)
@@ -43,15 +55,36 @@ public class ProjectsController(ProjectService projectService) : ControllerBase
                 detail: $"No user with ID '{userId}' exists.");
         }
 
-        return Ok(projects.Select(project => new ProjectResponse
-        {
-            Id = project.Id,
-            Name = project.Name,
-            Description = project.Description,
-            OwnerId = project.OwnerId,
-            CreatedAt = project.CreatedAt
-        }).ToArray());
+        return Ok(projects.Select(ToResponse).ToArray());
     }
+
+    private async Task<IActionResult> GetPageAsync(
+        Guid? ownerId, int page, int pageSize, CancellationToken cancellationToken)
+    {
+        var result = await projectService.GetPageAsync(ownerId, page, pageSize, cancellationToken);
+        if (result is null)
+        {
+            return Problem(statusCode: StatusCodes.Status404NotFound,
+                title: "User not found", detail: $"No user with ID '{ownerId}' exists.");
+        }
+
+        return Ok(new
+        {
+            items = result.Value.Items.Select(ToResponse).ToArray(),
+            page,
+            pageSize,
+            totalCount = result.Value.TotalCount
+        });
+    }
+
+    private static ProjectResponse ToResponse(Project project) => new()
+    {
+        Id = project.Id,
+        Name = project.Name,
+        Description = project.Description,
+        OwnerId = project.OwnerId,
+        CreatedAt = project.CreatedAt
+    };
 
     [HttpGet("{id:guid}")]
     [ProducesResponseType<ProjectResponse>(StatusCodes.Status200OK)]

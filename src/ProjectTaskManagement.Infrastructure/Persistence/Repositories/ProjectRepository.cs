@@ -30,6 +30,27 @@ public class ProjectRepository(AppDbContext dbContext) : IProjectRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<(IReadOnlyList<Project> Items, int TotalCount)> GetPageAsync(
+        Guid? ownerId, int page, int pageSize, CancellationToken cancellationToken)
+    {
+        var query = dbContext.Projects.AsNoTracking();
+        if (ownerId.HasValue)
+        {
+            query = query.Where(project => project.OwnerId == ownerId.Value);
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+        var offset = ((long)page - 1) * pageSize;
+        if (offset >= totalCount)
+        {
+            return (Array.Empty<Project>(), totalCount);
+        }
+
+        var items = await query.OrderBy(project => project.Name).ThenBy(project => project.Id)
+            .Skip((int)offset).Take(pageSize).ToListAsync(cancellationToken);
+        return (items, totalCount);
+    }
+
     public async Task AddAsync(Project project, CancellationToken cancellationToken = default)
     {
         dbContext.Projects.Add(project);

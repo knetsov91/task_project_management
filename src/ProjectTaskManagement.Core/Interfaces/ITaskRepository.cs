@@ -1,4 +1,5 @@
 using ProjectTaskManagement.Core.Entities;
+using ProjectTaskManagement.Core.Enums;
 
 namespace ProjectTaskManagement.Core.Interfaces;
 
@@ -8,6 +9,9 @@ public interface ITaskRepository
 
     Task<IReadOnlyList<TaskItem>> GetByProjectIdAsync(
         Guid projectId, CancellationToken cancellationToken = default);
+
+    Task<(IReadOnlyList<TaskItem> Items, int? TotalCount)> QueryByProjectIdAsync(
+        Guid projectId, TaskItemStatus? status, int? page, int pageSize, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<TaskItem>> GetByAssigneeIdAsync(
         Guid assigneeId, CancellationToken cancellationToken = default);

@@ -1,6 +1,8 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using ProjectTaskManagement.Api.DTOs.Tasks;
 using ProjectTaskManagement.Core.Entities;
+using ProjectTaskManagement.Core.Enums;
 using ProjectTaskManagement.Core.Exceptions;
 using ProjectTaskManagement.Core.Services;
 
@@ -11,17 +13,41 @@ namespace ProjectTaskManagement.Api.Controllers;
 public class TasksController(TaskService taskService) : ControllerBase
 {
     [HttpGet("~/api/v1/projects/{projectId:guid}/tasks")]
-    [ProducesResponseType<IReadOnlyList<TaskResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<IReadOnlyList<TaskResponse>>> GetByProjectIdAsync(
-        Guid projectId, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetByProjectIdAsync(
+        Guid projectId,
+        [FromQuery, Range(1, int.MaxValue)] int? page,
+        [FromQuery, Range(1, 100)] int? pageSize,
+        [FromQuery, EnumDataType(typeof(TaskItemStatus))] TaskItemStatus? status,
+        CancellationToken cancellationToken)
     {
+        if (page.HasValue || pageSize.HasValue || status.HasValue)
+        {
+            var requestedPage = page ?? (pageSize.HasValue ? 1 : (int?)null);
+            var requestedSize = pageSize ?? 20;
+            var result = await taskService.QueryByProjectIdAsync(
+                projectId, status, requestedPage, requestedSize, cancellationToken);
+            if (result is null)
+            {
+                return ProjectNotFound(projectId);
+            }
+
+            var items = result.Value.Items.Select(ToResponse).ToArray();
+            if (requestedPage is null)
+            {
+                return Ok(items);
+            }
+
+            return Ok(new { items, page = requestedPage.Value, pageSize = requestedSize, totalCount = result.Value.TotalCount });
+        }
+
         var tasks = await taskService.GetByProjectIdAsync(projectId, cancellationToken);
 
         if (tasks is null)
         {
-            return Problem(statusCode: StatusCodes.Status404NotFound,
-                title: "Project not found", detail: $"No project with ID '{projectId}' exists.");
+            return ProjectNotFound(projectId);
         }
 
         return Ok(tasks.Select(ToResponse).ToArray());
@@ -76,6 +102,10 @@ public class TasksController(TaskService taskService) : ControllerBase
                 title: "Task assignee not found", detail: exception.Message);
         }
     }
+
+    private ObjectResult ProjectNotFound(Guid projectId) =>
+        Problem(statusCode: StatusCodes.Status404NotFound,
+            title: "Project not found", detail: $"No project with ID '{projectId}' exists.");
 
     private static TaskResponse ToResponse(TaskItem task) => new()
     {
