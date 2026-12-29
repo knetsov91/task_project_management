@@ -10,7 +10,7 @@ public interface IProjectRepository
         Guid ownerId, CancellationToken cancellationToken = default);
 
     Task<(IReadOnlyList<Project> Items, int TotalCount)> GetPageAsync(
-        Guid? ownerId, int page, int pageSize, CancellationToken cancellationToken);
+        Guid? ownerId, int page, int pageSize, string? search, CancellationToken cancellationToken);
 
     Task<Project?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
