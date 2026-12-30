@@ -59,9 +59,9 @@ public class ProjectsController(ProjectService projectService) : ControllerBase
     }
 
     private async Task<IActionResult> GetPageAsync(
-        Guid? ownerId, int page, int pageSize, CancellationToken cancellationToken)
+        Guid? ownerId, int page, int pageSize, string? search, CancellationToken cancellationToken)
     {
-        var result = await projectService.GetPageAsync(ownerId, page, pageSize, cancellationToken);
+        var result = await projectService.GetPageAsync(ownerId, page, pageSize, search, cancellationToken);
         if (result is null)
         {
             return Problem(statusCode: StatusCodes.Status404NotFound,
