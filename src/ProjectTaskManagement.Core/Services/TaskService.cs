@@ -28,14 +28,14 @@ public class TaskService(
     }
 
     public async Task<(IReadOnlyList<TaskItem> Items, int? TotalCount)?> QueryByProjectIdAsync(
-        Guid projectId, TaskItemStatus? status, int? page, int pageSize, CancellationToken cancellationToken)
+        Guid projectId, TaskItemStatus? status, int? page, int pageSize, string? search, CancellationToken cancellationToken)
     {
         if (await projects.GetByIdAsync(projectId, cancellationToken) is null)
         {
             return null;
         }
 
-        return await tasks.QueryByProjectIdAsync(projectId, status, page, pageSize, cancellationToken);
+        return await tasks.QueryByProjectIdAsync(projectId, status, page, pageSize, search, cancellationToken);
     }
 
     public async Task<IReadOnlyList<TaskItem>?> GetByAssigneeIdAsync(
