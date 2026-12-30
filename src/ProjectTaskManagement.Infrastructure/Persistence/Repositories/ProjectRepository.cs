@@ -31,12 +31,20 @@ public class ProjectRepository(AppDbContext dbContext) : IProjectRepository
     }
 
     public async Task<(IReadOnlyList<Project> Items, int TotalCount)> GetPageAsync(
-        Guid? ownerId, int page, int pageSize, CancellationToken cancellationToken)
+        Guid? ownerId, int page, int pageSize, string? search, CancellationToken cancellationToken)
     {
         var query = dbContext.Projects.AsNoTracking();
         if (ownerId.HasValue)
         {
             query = query.Where(project => project.OwnerId == ownerId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            query = query.Where(project =>
+                EF.Functions.Collate(project.Name, "Latin1_General_100_CI_AS").Contains(search) ||
+                (project.Description != null &&
+                 EF.Functions.Collate(project.Description, "Latin1_General_100_CI_AS").Contains(search)));
         }
 
         var totalCount = await query.CountAsync(cancellationToken);

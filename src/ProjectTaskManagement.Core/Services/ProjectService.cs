@@ -36,14 +36,14 @@ public class ProjectService(
     }
 
     public async Task<(IReadOnlyList<Project> Items, int TotalCount)?> GetPageAsync(
-        Guid? ownerId, int page, int pageSize, CancellationToken cancellationToken)
+        Guid? ownerId, int page, int pageSize, string? search, CancellationToken cancellationToken)
     {
         if (ownerId.HasValue && await users.GetByIdAsync(ownerId.Value, cancellationToken) is null)
         {
             return null;
         }
 
-        return await projects.GetPageAsync(ownerId, page, pageSize, cancellationToken);
+        return await projects.GetPageAsync(ownerId, page, pageSize, search, cancellationToken);
     }
 
     public async Task<Project?> UpdateAsync(

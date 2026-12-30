@@ -11,7 +11,7 @@ public interface ITaskRepository
         Guid projectId, CancellationToken cancellationToken = default);
 
     Task<(IReadOnlyList<TaskItem> Items, int? TotalCount)> QueryByProjectIdAsync(
-        Guid projectId, TaskItemStatus? status, int? page, int pageSize, CancellationToken cancellationToken);
+        Guid projectId, TaskItemStatus? status, int? page, int pageSize, string? search, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<TaskItem>> GetByAssigneeIdAsync(
         Guid assigneeId, CancellationToken cancellationToken = default);

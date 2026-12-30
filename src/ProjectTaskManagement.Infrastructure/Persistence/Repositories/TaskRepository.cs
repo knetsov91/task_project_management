@@ -20,12 +20,20 @@ public class TaskRepository(AppDbContext dbContext) : ITaskRepository
     }
 
     public async Task<(IReadOnlyList<TaskItem> Items, int? TotalCount)> QueryByProjectIdAsync(
-        Guid projectId, TaskItemStatus? status, int? page, int pageSize, CancellationToken cancellationToken)
+        Guid projectId, TaskItemStatus? status, int? page, int pageSize, string? search, CancellationToken cancellationToken)
     {
         var query = ProjectTasks(projectId);
         if (status is TaskItemStatus requestedStatus)
         {
             query = query.Where(task => task.Status == requestedStatus);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            query = query.Where(task =>
+                EF.Functions.Collate(task.Title, "Latin1_General_100_CI_AS").Contains(search) ||
+                (task.Description != null &&
+                 EF.Functions.Collate(task.Description, "Latin1_General_100_CI_AS").Contains(search)));
         }
 
         if (page is null)

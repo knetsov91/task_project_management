@@ -21,14 +21,16 @@ public class TasksController(TaskService taskService) : ControllerBase
         [FromQuery, Range(1, int.MaxValue)] int? page,
         [FromQuery, Range(1, 100)] int? pageSize,
         [FromQuery, EnumDataType(typeof(TaskItemStatus))] TaskItemStatus? status,
+        [FromQuery, MaxLength(200)] string? search,
         CancellationToken cancellationToken)
     {
-        if (page.HasValue || pageSize.HasValue || status.HasValue)
+        search = search?.Trim();
+        if (page.HasValue || pageSize.HasValue || status.HasValue || !string.IsNullOrEmpty(search))
         {
-            var requestedPage = page ?? (pageSize.HasValue ? 1 : (int?)null);
+            var requestedPage = page ?? (pageSize.HasValue || !string.IsNullOrEmpty(search) ? 1 : (int?)null);
             var requestedSize = pageSize ?? 20;
             var result = await taskService.QueryByProjectIdAsync(
-                projectId, status, requestedPage, requestedSize, cancellationToken);
+                projectId, status, requestedPage, requestedSize, search, cancellationToken);
             if (result is null)
             {
                 return ProjectNotFound(projectId);

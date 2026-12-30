@@ -16,11 +16,13 @@ namespace ProjectTaskManagement.IntegrationTests;
 public class ProjectPaginationApiTests
 {
     [Theory]
-    [InlineData(false, "?page=2&pageSize=10", 2, 10)]
-    [InlineData(true, "?pageSize=5", 1, 5)]
-    [InlineData(false, "?page=3", 3, 20)]
+    [InlineData(false, "?page=2&pageSize=10", 2, 10, null)]
+    [InlineData(true, "?pageSize=5", 1, 5, null)]
+    [InlineData(false, "?page=3", 3, 20, null)]
+    [InlineData(true, "?search=%20Ready%20&page=2&pageSize=5", 2, 5, "Ready")]
+    [InlineData(false, "?search=Plan", 1, 20, "Plan")]
     public async Task GetProjects_WithPagination_ReturnsPage(
-        bool byOwner, string query, int page, int pageSize)
+        bool byOwner, string query, int page, int pageSize, string? search)
     {
         using var root = new WebApplicationFactory<Program>();
         var projects = new Mock<IProjectRepository>(MockBehavior.Strict);
@@ -34,7 +36,7 @@ public class ProjectPaginationApiTests
                 .ReturnsAsync(owner);
         }
 
-        projects.Setup(repository => repository.GetPageAsync(ownerId, page, pageSize, It.IsAny<CancellationToken>()))
+        projects.Setup(repository => repository.GetPageAsync(ownerId, page, pageSize, search, It.IsAny<CancellationToken>()))
             .ReturnsAsync(((IReadOnlyList<Project>)new[] { project }, 25));
         using var factory = ConfigureFactory(root, projects, users);
         using var client = CreateClient(factory, owner);
