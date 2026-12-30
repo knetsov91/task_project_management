@@ -39,11 +39,12 @@ public class ProjectsController(ProjectService projectService) : ControllerBase
         Guid userId,
         [FromQuery, Range(1, int.MaxValue)] int? page,
         [FromQuery, Range(1, 100)] int? pageSize,
+        [FromQuery, MaxLength(200)] string? search,
         CancellationToken cancellationToken)
     {
-        if (page.HasValue || pageSize.HasValue)
+        if (page.HasValue || pageSize.HasValue || !string.IsNullOrWhiteSpace(search))
         {
-            return await GetPageAsync(userId, page ?? 1, pageSize ?? 20, cancellationToken);
+            return await GetPageAsync(userId, page ?? 1, pageSize ?? 20, search?.Trim(), cancellationToken);
         }
 
         var projects = await projectService.GetByOwnerIdAsync(userId, cancellationToken);
