@@ -17,11 +17,13 @@ namespace ProjectTaskManagement.IntegrationTests;
 public class TaskListQueryApiTests
 {
     [Theory]
-    [InlineData("?page=2&pageSize=10", null, 2, 10)]
-    [InlineData("?status=1", TaskItemStatus.InProgress, null, 20)]
-    [InlineData("?status=1&pageSize=5", TaskItemStatus.InProgress, 1, 5)]
+    [InlineData("?page=2&pageSize=10", null, 2, 10, null)]
+    [InlineData("?status=1", TaskItemStatus.InProgress, null, 20, null)]
+    [InlineData("?status=1&pageSize=5", TaskItemStatus.InProgress, 1, 5, null)]
+    [InlineData("?search=Review", null, 1, 20, "Review")]
+    [InlineData("?status=0&search=%20bug%20&page=2&pageSize=5", TaskItemStatus.Todo, 2, 5, "bug")]
     public async Task GetProjectTasks_WithQuery_ReturnsRequestedShape(
-        string query, TaskItemStatus? status, int? page, int pageSize)
+        string query, TaskItemStatus? status, int? page, int pageSize, string? search)
     {
         using var factory = new TaskApiFactory();
         using var client = factory.CreateAuthenticatedClient();
@@ -30,7 +32,7 @@ public class TaskListQueryApiTests
         factory.Projects.Setup(repository => repository.GetByIdAsync(projectId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Project { Id = projectId, Name = "Project" });
         factory.Tasks.Setup(repository => repository.QueryByProjectIdAsync(
-                projectId, status, page, pageSize, It.IsAny<CancellationToken>()))
+                projectId, status, page, pageSize, search, It.IsAny<CancellationToken>()))
             .ReturnsAsync(((IReadOnlyList<TaskItem>)new[] { task }, page.HasValue ? (int?)11 : null));
 
         using var response = await client.GetAsync($"/api/v1/projects/{projectId}/tasks{query}");
